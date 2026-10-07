@@ -1,1 +1,1 @@
-# EXSU500_Group_7
+# EXSU500 Group 7 Project
