@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GBM Survival Estimator</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Source+Serif+4:opsz,wght@8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B5563}a:hover{color:#073B45}
+input,select,button{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F3F5F7; color: #14202E; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+
+<div role="note" style="background: #7A3A06; color: #FFFFFF; padding: 10px 24px; font-size: 13px; font-weight: 500; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; text-align: center">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+<span>Course prototype for research and education only. Not a medical device. Not for clinical use.</span>
+</div>
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE2E8">
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #0B5563">EXSU 500 · Group 7</div>
+<h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-size: 30px; font-weight: 600; letter-spacing: -0.01em">Glioblastoma Survival Estimator</h1>
+<div style="font-size: 14px; color: #4A5868">Individual survival estimates after resection of IDH-wildtype glioblastoma</div>
+</div>
+<nav aria-label="Secondary" style="display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; font-weight: 500">
+<a href="#model-card">Model card</a>
+<a href="#how">How it works</a>
+<a href="https://github.com/">Code repository</a>
+</nav>
+</div>
+</header>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-labelledby="inputs-h" style="flex: 1 1 360px; max-width: 420px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE2E8; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<h2 id="inputs-h" style="margin: 0; font-size: 18px; font-weight: 600">Patient inputs</h2>
+
+<div role="group" aria-label="Model mode" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #EEF1F4; padding: 4px; border-radius: 10px">
+<button type="button" onClick="{{ pickClinical }}" style="{{ clinicalBtnStyle }}">Clinical</button>
+<button type="button" onClick="{{ pickImaging }}" style="{{ imagingBtnStyle }}">Clinical + imaging</button>
+</div>
+
+<div style="display: flex; gap: 10px; align-items: flex-start; background: #E8F3F4; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #0F3F47">
+<input id="idhwt" type="checkbox" checked="checked" style="width: 20px; height: 20px; margin: 1px 0 0; accent-color: #0B5563">
+<label for="idhwt">Tumour confirmed <strong>IDH-wildtype</strong>. The model is not valid for IDH-mutant gliomas.</label>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="age" style="font-size: 13px; font-weight: 600; color: #2B3846">Age at surgery (years)</label>
+<input id="age" type="number" value="64" min="18" max="100" style="height: 44px; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 12px; background: #FFFFFF; color: #14202E">
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="sex" style="font-size: 13px; font-weight: 600; color: #2B3846">Sex</label>
+<select id="sex" style="height: 44px; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+<option>Male</option>
+<option>Female</option>
+</select>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="eor" style="font-size: 13px; font-weight: 600; color: #2B3846">Extent of resection · RANO resect class</label>
+<select id="eor" onChange="{{ pickEor }}" style="height: 44px; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+<option value="1">Class 1 · supramaximal (no enhancing residual, ≤5 cm³ non-enhancing)</option>
+<option value="2A">Class 2A · complete enhancing resection (&gt;5 cm³ non-enhancing)</option>
+<option value="2B">Class 2B · near-total (≤1 cm³ enhancing residual)</option>
+<option value="3A">Class 3A · subtotal (≤5 cm³ enhancing residual)</option>
+<option value="3B">Class 3B · partial (&gt;5 cm³ enhancing residual)</option>
+<option value="4">Class 4 · biopsy only</option>
+</select>
+<div style="{{ eorNoteStyle }}">{{ eorNote }}</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="mgmt" style="font-size: 13px; font-weight: 600; color: #2B3846">MGMT promoter status</label>
+<select id="mgmt" style="height: 44px; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+<option>Methylated</option>
+<option selected="selected">Unmethylated</option>
+<option>Unknown / pending</option>
+</select>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="tx" style="font-size: 13px; font-weight: 600; color: #2B3846">Planned postoperative treatment <span style="font-weight: 400; color: #4A5868">(optional)</span></label>
+<select id="tx" onChange="{{ pickTx }}" style="height: 44px; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+<option value="unknown">Unknown / not yet decided</option>
+<option value="standard">Standard chemoradiation (RT + TMZ)</option>
+<option value="short">Short-course RT + TMZ (age 65 or older)</option>
+<option value="rt">Radiotherapy alone</option>
+<option value="ttf">RT + TMZ, then TMZ + tumour-treating fields</option>
+<option value="immuno">Targeted therapy or immunotherapy (added or in a trial)</option>
+<option value="supportive">Supportive care only</option>
+<option value="other">Other</option>
+</select>
+<div style="font-size: 12px; color: #4A5868">Changes the guidance shown, not the model estimate.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="kps" style="font-size: 13px; font-weight: 600; color: #2B3846">Karnofsky Performance Status <span style="font-weight: 400; color: #4A5868">(optional)</span></label>
+<select id="kps" onChange="{{ pickKps }}" style="height: 44px; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+<option value="na">Not recorded</option>
+<option value="high">90–100</option>
+<option value="mid">70–80 (reference)</option>
+<option value="low">Below 70</option>
+</select>
+<div style="font-size: 12px; color: #4A5868">Not in the model; adjusts a separate literature-based scenario.</div>
+</div>
+
+<sc-if value="{{ showImaging }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px; border-top: 1px dashed #C3CBD4; padding-top: 18px">
+<div style="font-size: 13px; font-weight: 600; color: #0B5563; text-transform: uppercase; letter-spacing: 0.06em">Preoperative MRI volumes (cm³)</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="vet" style="font-size: 12px; font-weight: 600; color: #2B3846">Enhancing</label>
+<input id="vet" type="number" value="28.4" style="height: 44px; min-width: 0; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="vnec" style="font-size: 12px; font-weight: 600; color: #2B3846">Necrosis</label>
+<input id="vnec" type="number" value="9.1" style="height: 44px; min-width: 0; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ved" style="font-size: 12px; font-weight: 600; color: #2B3846">Oedema</label>
+<input id="ved" type="number" value="61.0" style="height: 44px; min-width: 0; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 10px; background: #FFFFFF; color: #14202E">
+</div>
+</div>
+<div style="font-size: 12px; color: #4A5868">From a segmentation or the radiology report. Leave blank to use the clinical model.</div>
+</div>
+</sc-if>
+
+<button type="button" style="height: 48px; border: 0; border-radius: 10px; background: #0B5563; color: #FFFFFF; font-weight: 600; font-size: 15px; cursor: pointer">Estimate survival</button>
+<div style="font-size: 12px; color: #4A5868">Invalid or out-of-range inputs are flagged here instead of producing an estimate.</div>
+</section>
+
+<section aria-labelledby="results-h" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+<h2 id="results-h" style="margin: 0; font-size: 18px; font-weight: 600">Estimated survival</h2>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #FFF4E5; color: #7A3A06; border: 1px solid #F0C998; border-radius: 999px; padding: 4px 10px">Illustrative values — model not yet trained</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px">
+<div style="background: #FFFFFF; border: 1px solid #DDE2E8; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; color: #4A5868; font-weight: 500">6 months</div>
+<div style="font-size: 36px; font-weight: 700; letter-spacing: -0.02em">84%</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5868">95% CI 77–90%</div>
+<div style="height: 6px; background: #E6EAEE; border-radius: 3px"><div style="width: 84%; height: 6px; background: #0B5563; border-radius: 3px"></div></div>
+</div>
+<div style="background: #FFFFFF; border: 2px solid #0B5563; border-radius: 12px; padding: 17px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; color: #0B5563; font-weight: 600">12 months · primary</div>
+<div style="font-size: 36px; font-weight: 700; letter-spacing: -0.02em">52%</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5868">95% CI 43–61%</div>
+<div style="height: 6px; background: #E6EAEE; border-radius: 3px"><div style="width: 52%; height: 6px; background: #0B5563; border-radius: 3px"></div></div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DDE2E8; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; color: #4A5868; font-weight: 500">24 months</div>
+<div style="font-size: 36px; font-weight: 700; letter-spacing: -0.02em">17%</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5868">95% CI 10–25%</div>
+<div style="height: 6px; background: #E6EAEE; border-radius: 3px"><div style="width: 17%; height: 6px; background: #0B5563; border-radius: 3px"></div></div>
+</div>
+</div>
+
+<p style="margin: 0; font-size: 13px; color: #4A5868">Model estimates assume standard postoperative chemoradiation. Survival may be lower if this is not received.</p>
+
+<sc-if value="{{ showScenario }}" hint-placeholder-val="{{ false }}">
+<div style="border: 2px dashed #6B4FA0; background: #F5F1FB; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #3E2A6B">Treatment scenario · {{ scenarioName }}</h3>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #FFFFFF; color: #3E2A6B; border: 1px solid #B9A6DB; border-radius: 999px; padding: 4px 10px">Literature-based · not validated</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+<sc-for list="{{ scenario }}" as="s" hint-placeholder-count="3">
+<div style="background: #FFFFFF; border: 1px solid #D9CDEE; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; color: #4A5868; font-weight: 500">{{ s.label }}</div>
+<div style="font-size: 28px; font-weight: 700; color: #3E2A6B; letter-spacing: -0.02em">{{ s.value }}</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5868">range {{ s.range }}</div>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #3E2A6B">{{ scenarioSource }}</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showShort }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid #F0C998; background: #FFF4E5; border-radius: 12px; padding: 16px 20px; font-size: 13px; color: #5C2C05; display: flex; flex-direction: column; gap: 4px">
+<strong style="font-size: 14px">Short-course RT + TMZ</strong>
+<span>No comparable reference group in the model, so no scenario is calculated. In older patients, adding TMZ to short-course RT improved survival over short-course RT alone (Perry et al., NEJM 2017).</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSupportive }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid #E3A0A0; background: #FBEAEA; border-radius: 12px; padding: 16px 20px; font-size: 13px; color: #6B1414; display: flex; flex-direction: column; gap: 4px">
+<strong style="font-size: 14px">Supportive care only</strong>
+<span>The estimates above likely overstate survival. No trial compares this directly with chemoradiation, so no scenario is calculated.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ showImmuno }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid #A9C4D9; background: #EAF2F8; border-radius: 12px; padding: 16px 20px; font-size: 13px; color: #123A57; display: flex; flex-direction: column; gap: 4px">
+<strong style="font-size: 14px">Targeted therapy or immunotherapy</strong>
+<span>No scenario is calculated. In newly diagnosed glioblastoma, phase III trials of these agents added to standard care have not shown an overall survival benefit (for example bevacizumab in AVAglio and RTOG 0825; nivolumab in CheckMate 498 and 548). The model estimate is shown unchanged.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ showOther }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid #C3CBD4; background: #FFFFFF; border-radius: 12px; padding: 16px 20px; font-size: 13px; color: #2B3846; display: flex; flex-direction: column; gap: 8px">
+<label for="txother" style="font-size: 14px; font-weight: 600; color: #14202E">Other treatment · specify</label>
+<input id="txother" type="text" placeholder="e.g. hypofractionated RT, re-resection, clinical trial" style="height: 44px; border: 1px solid #C3CBD4; border-radius: 8px; padding: 0 12px; background: #FFFFFF; color: #14202E">
+<span>Recorded for context only. No literature-based adjustment is applied.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ showKps }}" hint-placeholder-val="{{ false }}">
+<div style="border: 2px dashed #6B4FA0; background: #F5F1FB; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #3E2A6B">Performance status scenario · KPS {{ kpsLabel }}</h3>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #FFFFFF; color: #3E2A6B; border: 1px solid #B9A6DB; border-radius: 999px; padding: 4px 10px">Literature-based · not validated</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #D9CDEE; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; color: #4A5868; font-weight: 500">12-month survival</div>
+<div style="font-size: 28px; font-weight: 700; color: #3E2A6B">[—]%</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5868">computed as S(12)^HR</div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #D9CDEE; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; color: #4A5868; font-weight: 500">Hazard ratio vs KPS 70–80</div>
+<div style="font-size: 28px; font-weight: 700; color: #3E2A6B">[HR]</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4A5868">95% CI [lower–upper]</div>
+</div>
+</div>
+<div style="font-size: 12px; color: #3E2A6B">Source: [published multivariable GBM model]. Reference group set from the UPenn-GBM patients with KPS recorded, so the adjustment does not double-count the cohort's typical performance status.</div>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+
+<div style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE2E8; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Risk group</h3>
+<span style="background: #FCE9D6; color: #7A3A06; font-weight: 600; font-size: 13px; border-radius: 999px; padding: 4px 12px">Intermediate risk</span>
+</div>
+<svg viewBox="0 0 360 200" width="100%" role="img" aria-label="Kaplan–Meier curves for low, intermediate and high risk groups, with this patient's group highlighted" style="display: block">
+<g stroke="#E6EAEE" stroke-width="1">
+<line x1="40" y1="20" x2="350" y2="20"></line><line x1="40" y1="60" x2="350" y2="60"></line><line x1="40" y1="100" x2="350" y2="100"></line><line x1="40" y1="140" x2="350" y2="140"></line>
+</g>
+<line x1="40" y1="180" x2="350" y2="180" stroke="#8795A3" stroke-width="1"></line>
+<line x1="40" y1="20" x2="40" y2="180" stroke="#8795A3" stroke-width="1"></line>
+<path d="M40 20 H80 V32 H120 V46 H160 V62 H200 V80 H240 V98 H290 V116 H350" fill="none" stroke="#7FA9B0" stroke-width="2"></path>
+<path d="M40 20 H70 V40 H105 V66 H140 V92 H175 V112 H215 V132 H260 V146 H350" fill="none" stroke="#C25E0A" stroke-width="3.5"></path>
+<path d="M40 20 H60 V52 H90 V92 H120 V124 H150 V146 H190 V162 H350" fill="none" stroke="#4A5868" stroke-width="2" stroke-dasharray="5 4"></path>
+<g font-family="IBM Plex Mono, monospace" font-size="10" fill="#4A5868">
+<text x="34" y="24" text-anchor="end">1.0</text><text x="34" y="104" text-anchor="end">0.5</text><text x="34" y="184" text-anchor="end">0</text>
+<text x="40" y="196">0</text><text x="137" y="196">12</text><text x="240" y="196">24</text><text x="330" y="196">36 mo</text>
+</g>
+</svg>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #2B3846">
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 18px; height: 3px; background: #7FA9B0"></span>Low</span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 18px; height: 4px; background: #C25E0A"></span><strong>Intermediate (this patient)</strong></span>
+<span style="display: flex; gap: 6px; align-items: center"><span style="width: 18px; height: 0; border-top: 2px dashed #4A5868"></span>High</span>
+</div>
+</div>
+
+<div style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE2E8; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">What drives this estimate</h3>
+<div style="font-size: 12px; color: #4A5868">SHAP contribution to 12-month risk. Orange raises risk; blue lowers it.</div>
+<sc-for list="{{ drivers }}" as="d" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: 13px">
+<span style="color: #2B3846">{{ d.label }}</span>
+<div style="position: relative; height: 14px; background: #F1F3F5; border-radius: 3px">
+<div style="position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #8795A3"></div>
+<div style="{{ d.barStyle }}"></div>
+</div>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; text-align: right; color: #2B3846">{{ d.value }}</span>
+</div>
+</sc-for>
+</div>
+
+</div>
+
+<div id="model-card" style="background: #FFFFFF; border: 1px solid #DDE2E8; border-radius: 12px; padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; font-weight: 600; color: #0B5563; text-transform: uppercase; letter-spacing: 0.06em">Development cohort</div>
+<div style="font-size: 14px">UPenn-GBM, n = [N]</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; font-weight: 600; color: #0B5563; text-transform: uppercase; letter-spacing: 0.06em">External validation</div>
+<div style="font-size: 14px">UCSF-PDGM, C-index [X.XX]</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; font-weight: 600; color: #0B5563; text-transform: uppercase; letter-spacing: 0.06em">Not included</div>
+<div style="font-size: 14px">KPS, adjuvant treatment, tumour location</div>
+</div>
+<div id="how" style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; font-weight: 600; color: #0B5563; text-transform: uppercase; letter-spacing: 0.06em">Do not use for</div>
+<div style="font-size: 14px">IDH-mutant tumours, biopsy-only cases, recurrent disease</div>
+</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #DDE2E8; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Nomogram view</h3>
+<span style="font-size: 12px; color: #4A5868">The same model on paper: add the points, read survival off the bottom scales.</span>
+</div>
+<div style="overflow-x: auto; border: 1px solid #EEF1F4; border-radius: 8px">
+<dc-import name="Nomogram" hint-size="1280px,1120px"></dc-import>
+</div>
+</div>
+
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startMode":{"editor":"enum","options":["clinical","imaging"],"default":"imaging"},"$preview":{"width":1320,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { mode: null, tx: 'unknown', kps: 'na', eor: '1' };
+  }
+  renderVals() {
+    const mode = this.state.mode ?? this.props.startMode ?? 'imaging';
+    const on = 'height: 44px; border: 0; border-radius: 8px; background: #FFFFFF; color: #0B5563; font-weight: 600; font-size: 14px; box-shadow: 0 1px 2px rgba(20,32,46,0.15); cursor: pointer';
+    const off = 'height: 44px; border: 0; border-radius: 8px; background: transparent; color: #4A5868; font-weight: 500; font-size: 14px; cursor: pointer';
+    const raw = [
+      { label: 'MGMT unmethylated', v: 0.38 },
+      { label: 'Age 64', v: 0.21 },
+      { label: 'Necrosis volume', v: 0.09 },
+      { label: 'Gross total resection', v: -0.27 },
+      { label: 'Sex: male', v: 0.03 }
+    ];
+    const list = mode === 'imaging' ? raw : raw.filter((r) => r.label !== 'Necrosis volume');
+    const drivers = list.map((r) => {
+      const w = Math.min(Math.abs(r.v) / 0.4 * 50, 50);
+      const pos = r.v >= 0;
+      return {
+        label: r.label,
+        value: (pos ? '+' : '−') + Math.abs(r.v).toFixed(2),
+        barStyle: 'position: absolute; top: 0; height: 14px; border-radius: 3px; width: ' + w + '%; ' + (pos ? 'left: 50%; background: #C25E0A' : 'right: 50%; background: #1F6F9E')
+      };
+    });
+    const tx = this.state.tx;
+    const pct = (x) => Math.round(x * 100) + '%';
+    const base = [{ label: '6 months', p: 0.84 }, { label: '12 months', p: 0.52 }, { label: '24 months', p: 0.17 }];
+    const hrs = {
+      rt: { hr: 1.59, lo: 1.33, hi: 1.92, name: 'radiotherapy alone',
+        src: 'Model estimate raised to the power of a published hazard ratio, S(t)^HR. HR 1.59 (1.33–1.92), the inverse of RT + TMZ vs RT in Stupp et al., NEJM 2005. Assumes the trial effect transfers to this cohort.' },
+      ttf: { hr: 0.63, lo: 0.53, hi: 0.76, name: 'TMZ + tumour-treating fields',
+        src: 'S(t)^HR with HR 0.63 (0.53–0.76) for TTFields + TMZ vs TMZ alone in EF-14 (Stupp et al., JAMA 2017). The trial enrolled patients who completed chemoradiation without progression, so this applies only to them.' }
+    };
+    const h = hrs[tx] || hrs.rt;
+    const scenario = base.map((b) => ({
+      label: b.label,
+      value: pct(Math.pow(b.p, h.hr)),
+      range: pct(Math.pow(b.p, h.hi)) + '–' + pct(Math.pow(b.p, h.lo))
+    }));
+    return {
+      eorNote: this.state.eor === '4'
+        ? 'Biopsy only is outside the model. No estimate should be given.'
+        : (this.state.eor.charAt(0) === '3' ? 'Model input: subtotal resection (STR).' : 'Model input: gross total resection (GTR).'),
+      eorNoteStyle: this.state.eor === '4'
+        ? 'font-size: 12px; color: #6B1414; background: #FBEAEA; border-radius: 6px; padding: 6px 10px'
+        : 'font-size: 12px; color: #0F3F47; background: #E8F3F4; border-radius: 6px; padding: 6px 10px',
+      pickEor: (e) => this.setState({ eor: e.target.value }),
+      showKps: this.state.kps === 'high' || this.state.kps === 'low',
+      kpsLabel: this.state.kps === 'high' ? '90–100' : 'below 70',
+      pickKps: (e) => this.setState({ kps: e.target.value }),
+      showScenario: tx === 'rt' || tx === 'ttf',
+      scenarioName: h.name,
+      scenarioSource: h.src,
+      showImmuno: tx === 'immuno',
+      showOther: tx === 'other',
+      showShort: tx === 'short',
+      showSupportive: tx === 'supportive',
+      scenario,
+      pickTx: (e) => this.setState({ tx: e.target.value }),
+      showImaging: mode === 'imaging',
+      clinicalBtnStyle: mode === 'clinical' ? on : off,
+      imagingBtnStyle: mode === 'imaging' ? on : off,
+      pickClinical: () => this.setState({ mode: 'clinical' }),
+      pickImaging: () => this.setState({ mode: 'imaging' }),
+      drivers
+    };
+  }
+}
+</script>
+</body>
+</html>
