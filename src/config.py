@@ -29,3 +29,12 @@ DATASETS = {
 }
 
 SEED = 42
+HORIZON_DAYS = 365  # binary endpoint: death within 12 months
+AGE_RANGE = (18, 100)  # plausible adult range for range checks
+
+# A column with more missing values than this in the cohort it comes from is
+# flagged as "high missingness" in the column report (not dropped automatically).
+HIGH_MISSING = 0.50
+# A categorical column whose most common value covers more than this share is
+# flagged as near-constant.
+NEAR_CONSTANT = 0.95
