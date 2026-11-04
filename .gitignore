@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data (never commit; download with src/01_download_data.py)
+data/
+results/
