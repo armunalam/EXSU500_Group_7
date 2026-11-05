@@ -202,11 +202,17 @@ def clean_ucsf():
     })
     for c in ["age", "who_grade", "mgmt_index", "event", "time_days"]:
         df[c] = pd.to_numeric(df[c], errors="raise")
-    df["patient_id"] = df["subject_id"]
+    # Six IDs like "UCSF-PDGM-0429_FU003d" are follow-up exams of patients already
+    # listed as "UCSF-PDGM-429". Use the patient number as the ID so they are caught.
+    df["patient_id"] = "UCSF-PDGM-" + df["subject_id"].str.extract(r"UCSF-PDGM-0*(\d+)")[0]
+    df["is_followup"] = df["subject_id"].str.contains("_FU")
     df["time_origin"] = "diagnosis"  # per glossary: "Overall survival in days from initial diagnosis"
-    dup = check_duplicates(df, "subject_id")
+
+    dup = check_duplicates(df, "subject_id", "patient_id")
 
     flow = Flow("ucsf", df)
+    df = flow.apply(df, ~df.is_followup,
+                    "drop follow-up exam rows ('_FU') of patients already included")
     df = flow.apply(df, df.diagnosis.eq("Glioblastoma, IDH-wildtype"),
                     "keep 'Glioblastoma, IDH-wildtype' (drop grade 2-3 / IDH-mutant tumours)")
     df = flow.apply(df, df.time_days.notna() & df.event.notna(), "exclude missing survival time or status")
