@@ -222,4 +222,5 @@ __marimo__/
 # Project data (never commit; download with src/01_download_data.py)
 data/
 results/
+/models/
 .DS_Store
