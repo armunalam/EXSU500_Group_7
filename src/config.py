@@ -28,7 +28,14 @@ DATASETS = {
     },
 }
 
+DATA_SPLITS = ROOT / "data" / "splits"
+RESULTS_MODELLING = ROOT / "results" / "modelling"
+MODELS_DIR = ROOT / "models"
+
 SEED = 42
+N_FOLDS = 5  # stratified CV folds used for hyperparameter tuning
+N_BOOT = 1000  # bootstrap resamples of the test set for 95% CIs
+SPLIT_FRACTIONS = (0.70, 0.15, 0.15)  # train / validation / test for the merged scenario
 HORIZON_DAYS = 365  # binary endpoint: death within 12 months
 AGE_RANGE = (18, 100)  # plausible adult range for range checks
 

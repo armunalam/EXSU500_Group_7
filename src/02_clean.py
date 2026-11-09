@@ -172,9 +172,12 @@ def clean_upenn():
     df = flow.apply(df, df.timepoint.eq("11"),
                     "keep baseline pre-op row (drop recurrence-surgery '_21' rows)")
     df = flow.apply(df, ~df.idh.eq("Mutated"), "exclude IDH-mutant (not glioblastoma under WHO 2021)")
+    # "NOS/NEC" = IDH not tested / not classifiable. Without a confirmed wildtype result the
+    # diagnosis is not glioblastoma under WHO 2021, so these patients are excluded (as in the midterm report).
+    df = flow.apply(df, df.idh.eq("Wildtype"), "exclude IDH never tested (NOS/NEC)")
     df = flow.apply(df, df.time_days.notna() & df.event.notna(), "exclude missing survival time or status")
     df = flow.apply(df, df.time_days > 0, "exclude non-positive survival time")
-    df["idh_tested"] = df.idh.isin(["Wildtype", "Mutated"])
+    df["idh_tested"] = True
     return df, flow.rows, dup, tp, status_time
 
 
@@ -202,11 +205,18 @@ def clean_ucsf():
     })
     for c in ["age", "who_grade", "mgmt_index", "event", "time_days"]:
         df[c] = pd.to_numeric(df[c], errors="raise")
-    df["patient_id"] = df["subject_id"]
+    # Six IDs like "UCSF-PDGM-0429_FU003d" are follow-up exams of patients who already have a
+    # baseline row "UCSF-PDGM-429" (identical age, outcome, OS and EOR). Build the patient ID from the
+    # patient number, zero-padded to 3 digits so it still matches the TCIA IDs (UCSF-PDGM-004).
+    df["patient_id"] = "UCSF-PDGM-" + df["subject_id"].str.extract(r"UCSF-PDGM-0*(\d+)")[0].str.zfill(3)
+    df["is_followup"] = df["subject_id"].str.contains("_FU")
+    assert df.loc[df.is_followup, "patient_id"].isin(df.loc[~df.is_followup, "subject_id"]).all(), \
+        "follow-up row without a baseline row"
     df["time_origin"] = "diagnosis"  # per glossary: "Overall survival in days from initial diagnosis"
-    dup = check_duplicates(df, "subject_id")
+    dup = check_duplicates(df, "subject_id", "patient_id")
 
     flow = Flow("ucsf", df)
+    df = flow.apply(df, ~df.is_followup, "drop follow-up exam rows ('_FU') of patients already included")
     df = flow.apply(df, df.diagnosis.eq("Glioblastoma, IDH-wildtype"),
                     "keep 'Glioblastoma, IDH-wildtype' (drop grade 2-3 / IDH-mutant tumours)")
     df = flow.apply(df, df.time_days.notna() & df.event.notna(), "exclude missing survival time or status")
