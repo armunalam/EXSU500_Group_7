@@ -62,3 +62,7 @@ Outputs: `data/interim/` (cleaned, all columns kept), `data/processed/` (harmoni
 - The single merged 15% test split (n = 130) gave lower AUCs (0.60–0.64, CI roughly 0.5–0.75) than the cross-validated AUC on its own training data (0.72–0.74). That test set is too small to be informative on its own; compare it with the CV column in the "Internal vs held-out" table rather than reading it as a site effect.
 - The MGMT coefficient differs by training cohort (log-odds about −1.15 when trained on UPenn, −0.18 when trained on UCSF), consistent with the different MGMT assays.
 - Thresholds chosen on one cohort do not transfer well (for example B: transformer sensitivity 0.94 but specificity about 0.2), so accuracy and F1 in the cross-site rows mostly reflect that calibration shift.
+
+## Generative AI Statement
+
+Parts of the repository have been written, refined, or reviewed by Claude Sonnet 5.5.
