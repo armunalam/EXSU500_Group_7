@@ -36,7 +36,14 @@ SEED = 42
 N_FOLDS = 5  # stratified CV folds used for hyperparameter tuning
 N_BOOT = 1000  # bootstrap resamples of the test set for 95% CIs
 SPLIT_FRACTIONS = (0.70, 0.15, 0.15)  # train / validation / test for the merged scenario
-HORIZON_DAYS = 365  # binary endpoint: death within 12 months
+HORIZON_DAYS = 365  # risk horizon: probability of death within 12 months
+TAU_DAYS = 3 * 365  # truncation time for Uno's C (follow-up beyond this is too sparse at UCSF)
+DCA_THRESHOLDS = [round(x, 2) for x in [i / 100 for i in range(5, 81)]]  # decision-curve risk thresholds
+N_RISK_GROUPS = 3  # risk plot: tertiles of predicted risk, cut points fixed on training data
+
+# Model B: optional MRI tumour volumes (cm^3), one row per patient_id. Not part of the
+# clinical tables; Model B is skipped until this file exists.
+VOLUMES_FILE = ROOT / "data" / "external" / "mri_volumes.csv"
 AGE_RANGE = (18, 100)  # plausible adult range for range checks
 
 # A column with more missing values than this in the cohort it comes from is

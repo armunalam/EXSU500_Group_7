@@ -223,4 +223,6 @@ __marimo__/
 data/
 results/
 /models/
+/report/
 .DS_Store
+/old_results/
