@@ -56,6 +56,31 @@ Outputs: `data/interim/` (cleaned, all columns kept), `data/processed/` (harmoni
 
 95% CIs come from 1,000 bootstrap resamples of the test set, shared by all models.
 
+## Using the trained models (web app)
+`python src/05_train_evaluate.py` (or `run_all.py`) saves the validated models: the scenario-A fits, trained on UPenn and tested once on UCSF.
+
+| File in `models/` | Model |
+|---|---|
+| `age_only_logreg_upenn_trained.joblib` | Logistic regression, age only (baseline) |
+| `logreg_upenn_trained.joblib` | L2 logistic regression |
+| `cox_ph_upenn_trained.joblib` | Ridge Cox |
+| `random_forest_upenn_trained.joblib` | Random forest |
+| `mlp_upenn_trained.joblib` | MLP (small neural network) |
+| `manifest.json` | Model keys and labels (for the dropdown), allowed inputs, package versions, UCSF test results |
+
+Each file is a full scikit-learn pipeline (preprocessing + model). It takes the raw inputs and returns the predicted probability of death within 12 months. `src/predict.py` loads them and checks the inputs:
+
+```python
+import sys; sys.path.insert(0, "src")
+from predict import list_models, predict_risk
+list_models()   # [(key, label), ...] for the dropdown
+predict_risk("cox_ph", {"age": 65, "sex": "M", "eor": "GTR", "mgmt": "methylated"})   # -> 0.325
+```
+
+- **Inputs:** `age` (18–100), `sex` (F/M), `eor` (GTR/non-GTR), `mgmt` (methylated/unmethylated). EOR and MGMT may be left empty when unknown. Invalid input raises a `ValueError` with a readable message.
+- **Requirements:** use the package versions in `requirements.txt`, and keep `src/` importable, because the Cox model is defined in `src/models.py`. Only load joblib files produced by this pipeline: loading one runs code.
+- **Display:** any interface must show that it is a course prototype, not a medical device and not for clinical use.
+
 ## Preprocessing summary
 | Step | What we do | Evidence file |
 |---|---|---|

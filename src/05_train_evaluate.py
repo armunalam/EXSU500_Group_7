@@ -38,8 +38,9 @@ from joblib import Parallel, delayed
 from sklearn.model_selection import ParameterGrid, StratifiedKFold
 from sklearn.pipeline import Pipeline
 
-from config import (DATA_PROCESSED, DATA_SPLITS, DCA_THRESHOLDS, HORIZON_DAYS, MODELS_DIR, N_BOOT, N_FOLDS,
-                    N_RISK_GROUPS, RESULTS_MODELLING, SEED, TAU_DAYS, VOLUMES_FILE)
+from config import (AGE_RANGE, DATA_PROCESSED, DATA_SPLITS, DCA_THRESHOLDS, DEPLOY_SCENARIO, HORIZON_DAYS,
+                    MANIFEST_FILE, MODELS_DIR, N_BOOT, N_FOLDS, N_RISK_GROUPS, RESULTS_MODELLING, SEED, TAU_DAYS,
+                    VOLUMES_FILE)
 from metrics import auc_rank, decision_curve, evaluate, km_risk, youden_threshold
 from models import MODELS
 from preprocessing import PREDICTORS, VOLUMES, build_preprocessor
@@ -105,6 +106,41 @@ def load_data():
     return data, True
 
 
+def model_file(name):
+    return f"{name}_upenn_trained.joblib"
+
+
+def write_manifest(model_names, rows, train, test):
+    """Describe the saved models for the web app: files, inputs, and their test results."""
+    import sklearn
+
+    def metric(name, m):
+        r = next(r for r in rows if r["model"] == name and r["metric"] == m)
+        return {"estimate": round(r["estimate"], 3), "ci95": [round(r["ci_low"], 3), round(r["ci_high"], 3)]}
+
+    manifest = {
+        "output": f"risk_12m: predicted probability (0-1) of death within {HORIZON_DAYS} days of surgery",
+        "notice": "Course prototype for research and education only. Not a medical device and not for clinical use.",
+        "trained_on": f"UPenn-GBM, n = {len(train)} (scenario {DEPLOY_SCENARIO})",
+        "validated_on": f"UCSF-PDGM resected patients, n = {len(test)}, tested once",
+        "inputs": {
+            "age": {"type": "number", "unit": "years", "min": AGE_RANGE[0], "max": AGE_RANGE[1], "required": True},
+            "sex": {"type": "category", "values": ["F", "M"], "required": True},
+            "eor": {"type": "category", "values": ["GTR", "non-GTR"], "required": False,
+                    "note": "extent of resection: gross total vs not; leave empty if unknown"},
+            "mgmt": {"type": "category", "values": ["methylated", "unmethylated"], "required": False,
+                     "note": "MGMT promoter status; leave empty if not tested or indeterminate"},
+        },
+        "versions": {"python-packages": {"scikit-learn": sklearn.__version__, "numpy": np.__version__,
+                                         "pandas": pd.__version__, "joblib": joblib.__version__}},
+        "models": [{"key": k, "label": MODELS[k].label, "file": model_file(k), "model_set": MODELS[k].model_set,
+                    "test_results_ucsf": {m: metric(k, m) for m in ["auroc", "uno_c", "scaled_brier", "oe_ratio"]}}
+                   for k in model_names],
+    }
+    MANIFEST_FILE.write_text(json.dumps(manifest, indent=2))
+    print(f"Saved {len(model_names)} validated models and {MANIFEST_FILE.name} to {MODELS_DIR}")
+
+
 def save(df, name, keys):
     """Write a result file, keeping rows from earlier runs for scenario/model combinations not rerun."""
     path = RESULTS_MODELLING / name
@@ -142,6 +178,9 @@ def main():
         outcome = train.death_12m.map({0.0: "alive12", 1.0: "dead12"}).fillna("censored")
         folds = list(StratifiedKFold(N_FOLDS, shuffle=True, random_state=SEED).split(train, train.cohort + outcome))
         null_risk = km_risk(train.time_days, train.event, HORIZON_DAYS)  # "knowing nothing" for scaled Brier
+        if scenario == DEPLOY_SCENARIO and not args.models:
+            for old in MODELS_DIR.glob("*.joblib"):  # remove files of models no longer in the report
+                old.unlink()
         print(f"\n=== {scenario}: train {len(train)}, test {len(test)} "
               f"({test.death_12m.notna().sum()} with a known 12-month outcome); training-cohort 12-month risk {null_risk:.2f}")
 
@@ -165,8 +204,8 @@ def main():
                 feats = pipe["prep"].get_feature_names_out()
                 coef_rows += [{"scenario": scenario, "model": name, "feature": f, "coef": c}
                               for f, c in zip(feats, pipe["model"].coef_.ravel())]
-                if scenario == "A_upenn_to_ucsf":
-                    joblib.dump(pipe, MODELS_DIR / f"{name}_upenn_trained.joblib")
+            if scenario == DEPLOY_SCENARIO:  # the validated models, for the web app
+                joblib.dump(pipe, MODELS_DIR / model_file(name))
             print(f"  {name:<18} cv AUROC {cv_auc:.3f} | {time.time() - t0:4.1f}s | {params}")
 
         subsets = {"all": np.ones(len(test), bool)}
@@ -181,6 +220,9 @@ def main():
         summary = pd.DataFrame([r for r in metric_rows if r["scenario"] == scenario and r["test_subset"] == "all"])
         summary = summary.pivot(index="model", columns="metric", values="estimate").loc[model_names]
         print(summary[["auroc", "td_auc", "uno_c", "scaled_brier", "oe_ratio"]].round(3).to_string())
+        if scenario == DEPLOY_SCENARIO and not args.models:  # partial runs keep the last full manifest
+            write_manifest(model_names, [r for r in metric_rows if r["scenario"] == scenario and r["test_subset"] == "all"],
+                           train, test)
 
     save(pd.DataFrame(metric_rows), "metrics_long.csv", ["scenario", "model"])
     save(pd.DataFrame(dca_rows), "decision_curves.csv", ["scenario", "model"])

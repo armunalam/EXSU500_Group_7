@@ -44,6 +44,11 @@ N_RISK_GROUPS = 3  # risk plot: tertiles of predicted risk, cut points fixed on 
 # Model B: optional MRI tumour volumes (cm^3), one row per patient_id. Not part of the
 # clinical tables; Model B is skipped until this file exists.
 VOLUMES_FILE = ROOT / "data" / "external" / "mri_volumes.csv"
+
+# Models saved for the web app: the validated scenario-A fits (trained on UPenn, tested on UCSF),
+# one joblib file per model plus models/manifest.json describing inputs, files and test results.
+DEPLOY_SCENARIO = "A_upenn_to_ucsf"
+MANIFEST_FILE = MODELS_DIR / "manifest.json"
 AGE_RANGE = (18, 100)  # plausible adult range for range checks
 
 # A column with more missing values than this in the cohort it comes from is
