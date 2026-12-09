@@ -220,6 +220,9 @@ def clean_ucsf():
                     "keep 'Glioblastoma, IDH-wildtype' (drop grade 2-3 / IDH-mutant tumours)")
     df = flow.apply(df, df.time_days.notna() & df.event.notna(), "exclude missing survival time or status")
     df = flow.apply(df, df.time_days > 0, "exclude non-positive survival time")
+    # Biopsy-only patients did not undergo resection and are outside the target population
+    # (resected glioblastoma). UPenn cannot identify them, so this applies to UCSF only.
+    df = flow.apply(df, ~df.eor.eq("biopsy"), "exclude biopsy-only (no resection)")
     df["idh_tested"] = df.idh.notna()
     return df, flow.rows, dup
 
