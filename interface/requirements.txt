@@ -1,0 +1,8 @@
+# Same versions as the repo's requirements.txt (the models were saved with these), plus Streamlit.
+# numpy 1.26.4 needs Python 3.9-3.12 (not 3.13).
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.5.1
+joblib==1.4.2
+streamlit>=1.36,<2
