@@ -7,7 +7,8 @@ Predictions come from src/predict.py (Armun's pipeline); this page adds the layo
 import streamlit as st
 
 import components as ui
-from explain import TRAINING_RISK, eligibility_problems, explain, model_results, models_in_order, predict_risk
+from explain import (TRAINING_RISK, build_models, eligibility_problems, explain, model_results, models_in_order,
+                     models_ready, predict_risk)
 
 REPO_URL = "https://github.com/armunalam/EXSU500_Group_7"
 NOTICE = ("<b>Course prototype for research and education only.</b> Not a medical device. "
@@ -15,6 +16,21 @@ NOTICE = ("<b>Course prototype for research and education only.</b> Not a medica
 
 st.set_page_config(page_title="Glioblastoma 12-month risk · EXSU 500 prototype", page_icon="🧠", layout="wide")
 st.markdown(ui.STYLE, unsafe_allow_html=True)
+
+
+@st.cache_resource(show_spinner=False)
+def prepare_models():
+    """Models are not stored on GitHub: on a fresh copy, build them once with run_all.py."""
+    return (True, "") if models_ready() else build_models()
+
+
+if not models_ready():
+    with st.spinner("Preparing the models for first use: downloading the data and training (about 1-2 minutes)..."):
+        ready, log = prepare_models()
+    if not ready:
+        st.error("The models could not be built. Run `python run_all.py` from the repo root and check the log below.")
+        st.code(log)
+        st.stop()
 
 # ---------------------------------------------------------------- sidebar: notice, model, about
 with st.sidebar:

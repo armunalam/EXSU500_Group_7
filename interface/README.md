@@ -17,7 +17,8 @@ which factors push it up or down.
 ## Run it
 1. **Get the models.** Run `python run_all.py` from the repo root. It trains the models and writes them,
    with `manifest.json`, to `models/`, which is where the interface reads them from (same file names).
-   If `models/` is missing, the app unpacks the committed `models.zip` instead (this is what the deployed app does).
+   Models are not stored on GitHub: on a fresh copy (e.g. the deployed app), the app runs `run_all.py`
+   itself the first time it starts, which takes about 1-2 minutes.
 2. Use Python 3.9–3.12, then `pip install -r interface/requirements.txt`.
    scikit-learn must be **1.5.1**, the version the models were saved with; other versions fail to load them.
 3. From the repo root: `streamlit run interface/app.py`

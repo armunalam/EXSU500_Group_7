@@ -4,8 +4,8 @@ checks the inputs and predicts the risk):
   - each model's one-time UCSF-PDGM test results, read from models/manifest.json
   - a "what drives this estimate" explanation for one patient
 """
+import subprocess
 import sys
-import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -13,20 +13,28 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def unzip_models_if_missing(root=ROOT):
-    """The models come from `python run_all.py`, which writes them to models/. models/ is not
-    committed to GitHub, so on a fresh copy (e.g. the deployed app) we unpack the committed
-    models.zip instead. Only files inside its models/ folder are extracted."""
-    if (root / "models" / "manifest.json").exists() or not (root / "models.zip").exists():
-        return
-    with zipfile.ZipFile(root / "models.zip") as z:
-        for name in z.namelist():
-            safe = name.startswith("models/") and ".." not in name and not name.endswith("/")
-            if safe and "__MACOSX" not in name:
-                z.extract(name, root)
+MANIFEST = ROOT / "models" / "manifest.json"
 
 
-unzip_models_if_missing()
+def models_ready():
+    return MANIFEST.exists()
+
+
+def build_models(timeout=900):
+    """Create models/ by running Armun's pipeline (run_all.py), as on any fresh copy of the repo
+    (e.g. the deployed app, since models are not stored on GitHub). Uses the default settings,
+    so the models and the test results in manifest.json match the paper.
+    Returns (ok, last lines of the log). Success is judged by models/manifest.json existing,
+    because the later report-only steps are not needed by the app."""
+    try:
+        result = subprocess.run([sys.executable, str(ROOT / "run_all.py")], cwd=ROOT,
+                                capture_output=True, text=True, timeout=timeout)
+        log = result.stdout + result.stderr
+    except subprocess.TimeoutExpired as e:
+        log = f"run_all.py took longer than {timeout} s. {e}"
+    return models_ready(), log[-3000:]
+
+
 sys.path.insert(0, str(ROOT / "src"))  # Armun's pipeline: predict.py, models.py, config.py
 from predict import list_models, load_model, manifest, predict_risk  # noqa: E402
 
