@@ -1,0 +1,10 @@
+# Same versions as the repo's requirements.txt (the models were saved with these), plus Streamlit.
+# The deployed app runs run_all.py to build the models, so it needs the pipeline's packages too.
+# numpy 1.26.4 needs Python 3.9-3.12 (not 3.13).
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.1
+scikit-learn==1.5.1
+joblib==1.4.2
+matplotlib==3.9.2  # used by run_all.py's report steps
+streamlit>=1.36,<2
