@@ -101,6 +101,8 @@ predict_risk("cox_ph", {"age": 65, "sex": "M", "eor": "GTR", "mgmt": "methylated
 - Risk tertiles separate clearly on UCSF (Kaplan–Meier plots), and the decision curves show net benefit over "treat all" from about 25–30% risk.
 - Model B has not been run (no MRI volumes file yet).
 
-## Generative AI Statement
+## Interface URL
+https://gbm-survival-exsu500.streamlit.app/
 
-Parts of the repository have been written, refined, or reviewed by Claude Sonnet 5.5.
+## Generative AI Statement
+Parts of the repository have been written, refined, or reviewed by Claude Sonnet 5.5. It was also used to help draft the study-design diagram and a prototype calculator layout. We also used it to write and debug the code for the web interface. The authors reviewed, tested and deployed all codes. The authors cross-checked reported cohort numbers against the source data files. We take full responsibility for the content.<img width="522" height="154" alt="image" src="https://github.com/user-attachments/assets/9c566055-16c3-4a8b-8ca7-2d406a38484e" />
