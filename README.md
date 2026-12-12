@@ -106,3 +106,4 @@ https://gbm-survival-exsu500.streamlit.app/
 
 ## Generative AI Statement
 Parts of the repository have been written, refined, or reviewed by Claude Sonnet 5.5. It was also used to help draft the study-design diagram and a prototype calculator layout. We also used it to write and debug the code for the web interface. The authors reviewed, tested and deployed all codes. The authors cross-checked reported cohort numbers against the source data files. We take full responsibility for the content.
+Additionally, the powerpoint presentation used in the video presentation for the EXSU 500 course was generated with Claude Sonnet 5.5, using the manuscript as a reference. Claude Sonnet 5.5 was also used to help with script language editing for the presentation.
